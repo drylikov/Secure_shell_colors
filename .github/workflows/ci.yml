@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate syntax and color palettes
+        run: |
+          node --check dark.js
+          node --check light.js
+          node - << 'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+          const assert = require('assert');
+
+          for (const file of ['dark.js', 'light.js']) {
+            const prefs = {};
+            const sandbox = {
+              term_: { prefs_: { set: (k, v) => { prefs[k] = v; } } }
+            };
+            vm.runInNewContext(fs.readFileSync(file, 'utf8'), sandbox);
+            for (const key of ['background-color', 'foreground-color', 'cursor-color']) {
+              assert.match(prefs[key], /^#[0-9a-f]{6}$/i, `${file}: invalid ${key}`);
+            }
+            assert.strictEqual(prefs['color-palette-overrides'].length, 16, `${file}: expected 16 palette colors`);
+            prefs['color-palette-overrides'].forEach((color, i) => {
+              assert.match(color, /^#[0-9a-f]{6}$/i, `${file}: invalid color ${i}: ${color}`);
+            });
+            console.log(`OK: ${file}`);
+          }
+          EOF
