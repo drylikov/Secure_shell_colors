@@ -1,4 +1,3 @@
-
 term_.prefs_.set('background-color', '#fdf6e3');
 term_.prefs_.set('foreground-color', '#586e75');
 term_.prefs_.set('cursor-color', '#586e75');
